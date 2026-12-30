@@ -1,5 +1,6 @@
 """Tests for app/tts/openai_provider.py."""
 
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 from app.tts.openai_provider import OpenAITTSProvider
@@ -119,3 +120,33 @@ def test_empty_api_key_is_allowed_for_keyless_endpoints(monkeypatch):
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     provider = OpenAITTSProvider(api_key="", base_url="http://localhost:8880/v1")
     assert provider._client.api_key == "no-key"
+
+
+def test_long_text_is_sent_in_several_requests(tmp_path):
+    paragraphs = ["a" * 3000, "b" * 3000]
+
+    with (
+        patch("app.tts.openai_provider.openai.OpenAI") as mock_cls,
+        patch("app.tts.audio.shutil.which", return_value="/usr/bin/ffmpeg"),
+        patch("app.tts.audio.subprocess.run") as mock_run,
+    ):
+        mock_create = mock_cls.return_value.audio.speech.create
+        mock_create.return_value.iter_bytes.return_value = [b"audio"]
+
+        def fake_ffmpeg(command, **kwargs):
+            Path(command[-1]).write_bytes(b"joined")
+            return MagicMock(returncode=0)
+
+        mock_run.side_effect = fake_ffmpeg
+        result = OpenAITTSProvider(api_key="key").generate(
+            voice_id="nova",
+            model_id="tts-1",
+            text="\n\n".join(paragraphs),
+            episode_id=7,
+            audio_dir=tmp_path,
+            instructions="Calmly.",
+        )
+
+    assert [c.kwargs["input"] for c in mock_create.call_args_list] == paragraphs
+    assert all(c.kwargs["instructions"] == "Calmly." for c in mock_create.call_args_list)
+    assert result.read_bytes() == b"joined"

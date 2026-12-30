@@ -43,6 +43,8 @@ make db-init   # apply all migrations (creates DB on first run)
 make dev       # run with hot reload
 ```
 
+To generate audio for long episodes outside Docker you also need [ffmpeg](https://ffmpeg.org/) on your `PATH`. The Docker image includes it.
+
 ### 4. Connect your mail
 
 Put `IMAP_PASSWORD` in `.env`, then in **Settings → Email** choose **IMAP** and fill in the server, username and folder. Use **Check inbox** on the dashboard to test the connection.
