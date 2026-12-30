@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.14.0](https://github.com/TobySuch/earlybird/compare/v0.13.0...v0.14.0) (2026-12-30)
+
+
+### Features
+
+* **ingest:** add IMAP mail source and deprecate the Gmail API ([#78](https://github.com/TobySuch/earlybird/issues/78)) ([9900fdc](https://github.com/TobySuch/earlybird/commit/9900fdcb358d19de3471e70fd8008a1ef92c014f))
+
+
+### Bug Fixes
+
+* **llm:** allow an empty API key for OpenAI-compatible endpoints ([59477e8](https://github.com/TobySuch/earlybird/commit/59477e8706201d0774e7301f4bc736a46f61cfbe))
+* **tracing:** don't crash on startup when mlflow is missing or unreachable ([#72](https://github.com/TobySuch/earlybird/issues/72)) ([8c99076](https://github.com/TobySuch/earlybird/commit/8c99076a00d3b65f63f71f2d147fb9d06e57e92d))
+* **ui:** load settings page when Gmail token refresh fails ([#80](https://github.com/TobySuch/earlybird/issues/80)) ([5259f2e](https://github.com/TobySuch/earlybird/commit/5259f2e2484836195de2ec9439e6cd67300e3cef))
+* **ui:** migrate to htmx 4 and resync bun.lock ([3ea49c7](https://github.com/TobySuch/earlybird/commit/3ea49c7b2fdc069ab3ac32e1bdaabc455d2e279c))
+
 ## [0.13.0](https://github.com/TobySuch/earlybird/compare/v0.12.0...v0.13.0) (2026-07-13)
 
 
