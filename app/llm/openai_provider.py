@@ -22,7 +22,8 @@ class OpenAIProvider:
     def __init__(
         self, api_key: str, model: str, base_url: str = "", max_tokens: int = 4096
     ) -> None:
-        kwargs: dict = {"api_key": api_key, "default_headers": _OPENROUTER_HEADERS}
+        # The SDK rejects an empty key, but keyless compatible endpoints are valid.
+        kwargs: dict = {"api_key": api_key or "no-key", "default_headers": _OPENROUTER_HEADERS}
         if base_url.strip():
             kwargs["base_url"] = base_url.strip()
         self._client = openai.OpenAI(**kwargs)
