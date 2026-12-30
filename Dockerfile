@@ -19,6 +19,11 @@ WORKDIR /app
 
 COPY --from=uv /uv /usr/local/bin/uv
 
+# ffmpeg joins the audio of episodes too long for a single TTS request
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ffmpeg \
+    && rm -rf /var/lib/apt/lists/*
+
 # Install Python dependencies from lock file (no dev group)
 COPY pyproject.toml uv.lock ./
 RUN uv sync --no-dev --frozen

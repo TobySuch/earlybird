@@ -7,6 +7,8 @@ from pathlib import Path
 
 import openai
 
+from app.tts.audio import synthesize_to_file
+
 logger = logging.getLogger(__name__)
 
 
@@ -33,11 +35,12 @@ class OpenAITTSProvider:
         audio_dir.mkdir(parents=True, exist_ok=True)
         output_path = audio_dir / f"episode_{episode_id}.mp3"
         logger.debug("OpenAITTSProvider.generate model=%s voice=%s", model_id, voice_id)
-        kwargs: dict = dict(model=model_id, voice=voice_id, input=text, response_format="mp3")
+        kwargs: dict = dict(model=model_id, voice=voice_id, response_format="mp3")
         if instructions.strip():
             kwargs["instructions"] = instructions.strip()
-        response = self._client.audio.speech.create(**kwargs)
-        with open(output_path, "wb") as f:
-            for chunk in response.iter_bytes():
-                f.write(chunk)
+
+        def synthesize(chunk: str):
+            return self._client.audio.speech.create(input=chunk, **kwargs).iter_bytes()
+
+        synthesize_to_file(text, synthesize, output_path)
         return output_path
