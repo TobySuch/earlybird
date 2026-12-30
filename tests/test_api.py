@@ -120,23 +120,21 @@ def test_execute_pipeline_sets_success(db_session):
 
 
 def test_unprocessed_count_returns_count(client):
-    with patch("app.pipeline.sources.gmail.GmailSource") as MockSource:
-        MockSource.return_value.count_unprocessed.return_value = 7
+    with patch("app.pipeline.sources.factory.build_source") as mock_build:
+        mock_build.return_value.count_unprocessed.return_value = 7
         response = client.get("/api/unprocessed-count")
     assert response.status_code == 200
     assert response.json() == {"count": 7}
 
 
 def test_unprocessed_count_handles_error(client):
-    with patch("app.pipeline.sources.gmail.GmailSource") as MockSource:
-        MockSource.return_value.count_unprocessed.side_effect = RuntimeError(
-            "Gmail not authenticated."
-        )
+    with patch("app.pipeline.sources.factory.build_source") as mock_build:
+        mock_build.return_value.count_unprocessed.side_effect = RuntimeError("IMAP login failed.")
         response = client.get("/api/unprocessed-count")
     assert response.status_code == 200
     data = response.json()
     assert data["count"] is None
-    assert "Gmail not authenticated" in data["error"]
+    assert "IMAP login failed" in data["error"]
 
 
 # ── /api/feed/{token} ────────────────────────────────────────────────

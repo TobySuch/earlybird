@@ -14,6 +14,8 @@ class Settings(BaseSettings):
     elevenlabs_api_key: str = ""
     gmail_client_id: str = ""
     gmail_client_secret: str = ""
+    # Password (usually an app password) for the IMAP mail source
+    imap_password: str = ""
     # Set to e.g. https://earlybird.example.com to fix redirect URIs behind a reverse proxy
     public_base_url: str = ""
     llm_max_tokens: int = 4096
@@ -31,9 +33,16 @@ def get_settings() -> Settings:
 
 # Single source of truth for all DB-backed settings: key → default value
 CONFIG_DEFAULTS: dict[str, str] = {
+    # "imap" | "gmail" (deprecated). Read via get_mail_source(), not directly.
+    "mail.source": "imap",
+    "mail.lookback_days": "7",
+    "imap.host": "",
+    "imap.port": "993",
+    "imap.security": "ssl",  # ssl | starttls
+    "imap.username": "",
+    "imap.folder": "Newsletters",
     "gmail.label": "Newsletters",
     "gmail.processed_label": "earlybird-processed",
-    "gmail.lookback_days": "7",
     "schedule.cron": "0 7 * * 1-5",
     "schedule.enabled": "true",
     "feed.enabled": "false",

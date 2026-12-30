@@ -172,3 +172,32 @@ def test_settings_post_invalid_work_mode_falls_back_to_digest(client, db_session
 
     assert response.status_code == 303
     assert get_db_config(db_session, "llm.work_mode") == "digest"
+
+
+def test_settings_post_persists_imap_config(client, db_session):
+    from app.config import get_db_config
+
+    client.post(
+        "/settings",
+        data={
+            "mail_source": "imap",
+            "imap_host": " mail.thundermail.com ",
+            "imap_username": "me@example.com",
+            "imap_folder": "News",
+            "imap_security": "plaintext",
+        },
+    )
+
+    assert get_db_config(db_session, "mail.source") == "imap"
+    assert get_db_config(db_session, "imap.host") == "mail.thundermail.com"
+    assert get_db_config(db_session, "imap.folder") == "News"
+    assert get_db_config(db_session, "imap.security") == "ssl"
+
+
+def test_settings_page_loads_when_gmail_token_is_revoked(client):
+    with patch("app.gmail_auth.get_credentials", side_effect=RuntimeError("invalid_grant")):
+        response = client.get("/settings")
+
+    assert response.status_code == 200
+    assert 'name="imap_host"' in response.text
+    assert "deprecated" in response.text

@@ -1,5 +1,7 @@
 """HTMX web UI routes."""
 
+import logging
+
 import markdown as md
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
@@ -8,10 +10,13 @@ from markupsafe import Markup
 from sqlalchemy.orm import Session
 
 from app.auth import require_user
-from app.config import CONFIG_DEFAULTS, get_db_config, set_db_config
+from app.config import CONFIG_DEFAULTS, get_db_config, get_settings, set_db_config
 from app.database import get_db
 from app.models import Episode, Run
+from app.pipeline.sources.factory import get_mail_source
 from app.scheduler import get_scheduler_status
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(dependencies=[Depends(require_user)])
 templates = Jinja2Templates(directory="templates")
@@ -112,11 +117,16 @@ async def episode_delete(episode_id: int, db: Session = Depends(get_db)):
 
 
 @router.get("/settings", response_class=HTMLResponse)
-async def settings(request: Request, db: Session = Depends(get_db), saved: bool = False):
+async def settings_page(request: Request, db: Session = Depends(get_db), saved: bool = False):
     from app.gmail_auth import get_credentials
 
-    creds = get_credentials()
-    gmail_connected = creds is not None and creds.valid
+    try:
+        creds = get_credentials()
+        gmail_connected = creds is not None and creds.valid
+    except Exception:
+        # A revoked or expired token must not stop the user switching to IMAP
+        logger.warning("Could not load Gmail credentials", exc_info=True)
+        gmail_connected = False
 
     feed_token = get_db_config(db, "feed.token")
     base = str(request.base_url).rstrip("/")
@@ -130,7 +140,14 @@ async def settings(request: Request, db: Session = Depends(get_db), saved: bool 
             "saved": saved,
             "gmail_label": get_db_config(db, "gmail.label"),
             "gmail_processed_label": get_db_config(db, "gmail.processed_label"),
-            "gmail_lookback_days": get_db_config(db, "gmail.lookback_days"),
+            "mail_source": get_mail_source(db),
+            "mail_lookback_days": get_db_config(db, "mail.lookback_days"),
+            "imap_host": get_db_config(db, "imap.host"),
+            "imap_port": get_db_config(db, "imap.port"),
+            "imap_security": get_db_config(db, "imap.security"),
+            "imap_username": get_db_config(db, "imap.username"),
+            "imap_folder": get_db_config(db, "imap.folder"),
+            "imap_password_set": bool(get_settings().imap_password),
             "llm_provider": get_db_config(db, "llm.provider"),
             "llm_model": get_db_config(db, "llm.model"),
             "llm_prompt": get_db_config(db, "llm.prompt"),
@@ -162,9 +179,15 @@ async def settings(request: Request, db: Session = Depends(get_db), saved: bool 
 async def settings_post(
     request: Request,
     db: Session = Depends(get_db),
+    mail_source: str | None = Form(None),
+    mail_lookback_days: str = Form(CONFIG_DEFAULTS["mail.lookback_days"]),
+    imap_host: str = Form(""),
+    imap_port: str = Form(CONFIG_DEFAULTS["imap.port"]),
+    imap_security: str = Form(CONFIG_DEFAULTS["imap.security"]),
+    imap_username: str = Form(""),
+    imap_folder: str = Form(CONFIG_DEFAULTS["imap.folder"]),
     gmail_label: str = Form(CONFIG_DEFAULTS["gmail.label"]),
     gmail_processed_label: str = Form(CONFIG_DEFAULTS["gmail.processed_label"]),
-    gmail_lookback_days: str = Form(CONFIG_DEFAULTS["gmail.lookback_days"]),
     llm_provider: str = Form(CONFIG_DEFAULTS["llm.provider"]),
     llm_model: str = Form(CONFIG_DEFAULTS["llm.model"]),
     llm_prompt: str = Form(""),
@@ -188,9 +211,18 @@ async def settings_post(
 ):
     import secrets
 
+    if mail_source not in ("imap", "gmail"):
+        mail_source = get_mail_source(db)
+    set_db_config(db, "mail.source", mail_source)
+    set_db_config(db, "mail.lookback_days", mail_lookback_days.strip())
+    set_db_config(db, "imap.host", imap_host.strip())
+    set_db_config(db, "imap.port", imap_port.strip() or CONFIG_DEFAULTS["imap.port"])
+    security = imap_security if imap_security in ("ssl", "starttls") else "ssl"
+    set_db_config(db, "imap.security", security)
+    set_db_config(db, "imap.username", imap_username.strip())
+    set_db_config(db, "imap.folder", imap_folder.strip() or CONFIG_DEFAULTS["imap.folder"])
     set_db_config(db, "gmail.label", gmail_label.strip())
     set_db_config(db, "gmail.processed_label", gmail_processed_label.strip())
-    set_db_config(db, "gmail.lookback_days", gmail_lookback_days.strip())
     set_db_config(db, "llm.provider", llm_provider.strip())
     set_db_config(db, "llm.model", llm_model.strip())
     set_db_config(db, "llm.prompt", llm_prompt.strip())
