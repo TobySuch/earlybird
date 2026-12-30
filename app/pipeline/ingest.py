@@ -21,7 +21,7 @@ def run(db: Session, current_run: Run, sources: list[NewsletterSource]) -> None:
     Computes the lookback window from config, calls each source, and upserts
     items — deduplicating by URL within the current run.
     """
-    lookback_days = int(get_db_config(db, "gmail.lookback_days"))
+    lookback_days = int(get_db_config(db, "mail.lookback_days"))
     since = datetime.now(timezone.utc) - timedelta(days=lookback_days)
 
     count = 0

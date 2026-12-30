@@ -13,7 +13,7 @@ class SourceItem:
 
     title: str
     raw_content: str
-    source_type: str  # connector type: "gmail" | "imap" | "rss"
+    source_type: str  # connector type: "imap" | "gmail" | "rss"
     source_name: str | None = None  # optional user-friendly label for the source instance
     url: str | None = None
     published_at: datetime | None = None

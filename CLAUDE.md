@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Earlybird is a personal newsletter aggregator and podcast generator. It reads newsletters from Gmail, uses a configurable LLM to filter and summarise stories based on user interests, produces a daily digest viewable in a web UI, and optionally generates a TTS podcast episode served via a private RSS feed.
+Earlybird is a personal newsletter aggregator and podcast generator. It reads newsletters over IMAP (or the deprecated Gmail API), uses a configurable LLM to filter and summarise stories based on user interests, produces a daily digest viewable in a web UI, and optionally generates a TTS podcast episode served via a private RSS feed.
 
 ## Commands
 
@@ -49,7 +49,7 @@ Always write tests when adding or modifying logic. Place tests under `tests/` mi
 
 - Use `fastapi.testclient.TestClient` for route tests.
 - Use `pytest` fixtures for DB sessions — never use the production DB.
-- Test pipeline stages with fixture data rather than live Gmail/Claude/TTS calls.
+- Test pipeline stages with fixture data rather than live IMAP/Gmail/Claude/TTS calls.
 - Run `make test` before committing.
 
 ## Architecture
@@ -65,7 +65,8 @@ app/
   models.py        # SQLAlchemy ORM models
   database.py      # Session management
   pipeline/
-    ingest.py      # Gmail OAuth2 fetch, label-as-processed, store stories
+    ingest.py      # fetch from the configured source, deduplicate, store
+    sources/       # imap.py, gmail.py (deprecated), factory.py picks one
     process.py     # LLM: filter by interests, summarise
     publish.py     # TTS (OpenAI or ElevenLabs), audio generation
   routers/
@@ -75,15 +76,16 @@ templates/         # Jinja2 HTML
 static/            # CSS, minimal JS
 ```
 
-**Pipeline flow:** APScheduler (cron) → `ingest.py` fetches Gmail since last `runs.started_at` → stories stored in DB → `process.py` calls LLM → episode row written → `publish.py` generates MP3 (optional).
+**Pipeline flow:** APScheduler (cron) → `ingest.py` fetches mail since last `runs.started_at` → stories stored in DB → `process.py` calls LLM → episode row written → `publish.py` generates MP3 (optional).
 
 **Key design decisions:**
 - Scheduling uses `runs.started_at` as the fetch window boundary, not wall-clock time — skipping weekends never drops stories.
+- The IMAP folder is opened read-only; handled emails are recorded in `processed_emails` by Message-ID, only after the pipeline succeeds. The deprecated Gmail source uses labels instead. Don't add features to it.
 - All user settings (API keys, interest profile, TTS voice, cron schedule) live in the `config` key/value table, editable via the Settings UI.
 - The RSS podcast feed (`/feed.xml`) is disabled by default and served at a hard-to-guess URL when enabled.
-- Single Docker container with SQLite and Gmail OAuth token as mounted volumes; sits behind Traefik.
+- Single Docker container with SQLite (and the Gmail OAuth token) as mounted volumes; sits behind Traefik.
 
-**Database tables:** `runs`, `sources`, `stories`, `episodes`, `config` — see `app/models.py` for the full schema.
+**Database tables:** `runs`, `sources`, `stories`, `episodes`, `config`, `processed_emails` — see `app/models.py` for the full schema.
 
 **LLM usage:** Configurable provider (Anthropic or OpenAI-compatible), invoked in `pipeline/process.py`. User provides a natural-language interest profile stored in `config` that is injected into the prompt.
 

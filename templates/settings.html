@@ -13,12 +13,74 @@
 
 <form method="post" action="/settings" class="space-y-8">
 
-  {# ── Gmail ────────────────────────────────────────────────────────────── #}
-  <section class="bg-white border border-gray-200 rounded-lg overflow-hidden">
+  {# ── Email ────────────────────────────────────────────────────────────── #}
+  <section class="bg-white border border-gray-200 rounded-lg overflow-hidden"
+    x-data="{ source: '{{ mail_source }}' }">
     <div class="px-6 py-4 border-b border-gray-100">
-      <h2 class="text-sm font-semibold text-gray-900">Gmail</h2>
+      <h2 class="text-sm font-semibold text-gray-900">Email</h2>
+      <p class="text-xs text-gray-400 mt-0.5">Where your newsletters are read from.</p>
     </div>
     <div class="px-6 py-5 space-y-5">
+
+      <div>
+        <label class="block text-xs font-medium text-gray-600 mb-1.5" for="mail_source">Connection</label>
+        <select id="mail_source" name="mail_source" x-model="source"
+          class="w-full text-sm border border-gray-300 rounded px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+          <option value="imap" {% if mail_source == "imap" %}selected{% endif %}>IMAP</option>
+          <option value="gmail" {% if mail_source == "gmail" %}selected{% endif %}>Gmail API (deprecated)</option>
+        </select>
+      </div>
+
+      <div x-show="source === 'imap'" x-cloak class="space-y-5">
+        {% if imap_password_set %}
+        <p class="text-sm text-green-600 font-medium">&#10003; IMAP password set</p>
+        {% else %}
+        <p class="text-sm text-amber-600">Set <code class="font-mono">IMAP_PASSWORD</code> in your environment (use an app password) and restart.</p>
+        {% endif %}
+
+        <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1.5" for="imap_host">Server</label>
+          <input id="imap_host" name="imap_host" type="text" value="{{ imap_host }}"
+            class="w-full text-sm border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="mail.thundermail.com">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1.5" for="imap_username">Username</label>
+          <input id="imap_username" name="imap_username" type="text" value="{{ imap_username }}"
+            class="w-full text-sm border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="you@example.com">
+          <p class="text-xs text-gray-400 mt-1">Usually your full email address.</p>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1.5" for="imap_port">Port</label>
+          <input id="imap_port" name="imap_port" type="number" value="{{ imap_port }}"
+            class="w-full text-sm border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="993">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1.5" for="imap_security">Security</label>
+          <select id="imap_security" name="imap_security"
+            class="w-full text-sm border border-gray-300 rounded px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+            <option value="ssl" {% if imap_security == "ssl" %}selected{% endif %}>SSL/TLS (port 993)</option>
+            <option value="starttls" {% if imap_security == "starttls" %}selected{% endif %}>STARTTLS (port 143)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1.5" for="imap_folder">Folder</label>
+          <input id="imap_folder" name="imap_folder" type="text" value="{{ imap_folder }}"
+            class="w-full text-sm border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="Newsletters">
+          <p class="text-xs text-gray-400 mt-1">Earlybird only reads this folder, and never changes your mail.</p>
+        </div>
+        </div>
+      </div>
+
+      <div x-show="source === 'gmail'" x-cloak class="space-y-5">
+        <div class="px-4 py-3 bg-amber-50 border border-amber-200 rounded text-sm text-amber-700">
+          The Gmail API connection is deprecated and will be removed in a future release. Switch to IMAP; Gmail supports it with an app password.
+        </div>
+
       <div class="flex items-center justify-between">
         <div>
           {% if gmail_connected %}
@@ -55,10 +117,11 @@
           <p class="text-xs text-gray-400 mt-1">Applied after ingestion to skip on future runs.</p>
         </div>
       </div>
+      </div>
 
       <div class="w-32">
-        <label class="block text-xs font-medium text-gray-600 mb-1.5" for="gmail_lookback_days">Lookback days</label>
-        <input id="gmail_lookback_days" name="gmail_lookback_days" type="number" min="1" max="90" value="{{ gmail_lookback_days }}"
+        <label class="block text-xs font-medium text-gray-600 mb-1.5" for="mail_lookback_days">Lookback days</label>
+        <input id="mail_lookback_days" name="mail_lookback_days" type="number" min="1" max="90" value="{{ mail_lookback_days }}"
           class="w-full text-sm border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
         <p class="text-xs text-gray-400 mt-1">Days back to search on each run.</p>
       </div>

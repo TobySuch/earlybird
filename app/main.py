@@ -24,8 +24,10 @@ def _check_env() -> None:
             s.secret_key == "changeme",
             "SECRET_KEY is set to the default 'changeme' — set a strong random value in .env",
         ),
-        (not s.gmail_client_id, "GMAIL_CLIENT_ID is not set — Gmail ingest will fail"),
-        (not s.gmail_client_secret, "GMAIL_CLIENT_SECRET is not set — Gmail ingest will fail"),
+        (
+            not s.imap_password and not (s.gmail_client_id and s.gmail_client_secret),
+            "No mail credentials set (IMAP_PASSWORD) — email ingest will fail",
+        ),
     ]
 
     if not s.anthropic_api_key and not s.openai_api_key:

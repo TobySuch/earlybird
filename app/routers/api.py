@@ -2,7 +2,7 @@
 
 import os
 import xml.etree.ElementTree as ET
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from email.utils import format_datetime
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Request
@@ -46,23 +46,18 @@ async def run_status(db: Session = Depends(get_db)):
 
 
 @router.get("/unprocessed-count", dependencies=[Depends(require_user_api)])
-async def unprocessed_count(db: Session = Depends(get_db)):
-    """Count unprocessed Gmail messages using the same config as the pipeline."""
-    from datetime import timedelta
+def unprocessed_count(db: Session = Depends(get_db)):
+    """Count unprocessed emails using the same source as the pipeline.
 
-    from app.pipeline.sources.gmail import GmailSource
+    Deliberately sync: the mail clients block, so this runs in the threadpool.
+    """
+    from app.pipeline.sources.factory import build_source
 
-    lookback_days = int(get_db_config(db, "gmail.lookback_days"))
-    cfg = {
-        "label": get_db_config(db, "gmail.label"),
-        "processed_label": get_db_config(db, "gmail.processed_label"),
-        "lookback_days": lookback_days,
-    }
-    source = GmailSource(db=db, cfg=cfg)
+    lookback_days = int(get_db_config(db, "mail.lookback_days"))
     since = datetime.now(timezone.utc) - timedelta(days=lookback_days)
 
     try:
-        count = source.count_unprocessed(since)
+        count = build_source(db).count_unprocessed(since)
     except Exception as exc:
         return {"count": None, "error": str(exc)}
 
