@@ -10,13 +10,13 @@
     "dev-css": "bunx tailwindcss -i static/src/main.css -o static/css/main.css --watch"
   },
   "dependencies": {
-    "alpinejs": "^3.14.0",
-    "baseline-browser-mapping": "^2.10.12",
-    "caniuse-lite": "^1.0.30001781",
-    "htmx.org": "^4.0.0"
+    "alpinejs": "^3.17.6",
+    "baseline-browser-mapping": "^2.11.46",
+    "caniuse-lite": "^1.0.30001835",
+    "htmx.org": "4.0.2"
   },
   "devDependencies": {
-    "@tailwindcss/cli": "^4.2.2",
-    "tailwindcss": "^4.2.2"
+    "@tailwindcss/cli": "^4.3.5",
+    "tailwindcss": "^4.3.5"
   }
 }
