@@ -14,7 +14,8 @@ class OpenAITTSProvider:
     """Calls OpenAI audio.speech.create(). Works with any compatible endpoint."""
 
     def __init__(self, api_key: str, base_url: str = "") -> None:
-        kwargs: dict = {"api_key": api_key}
+        # The SDK rejects an empty key, but keyless compatible endpoints are valid.
+        kwargs: dict = {"api_key": api_key or "no-key"}
         if base_url.strip():
             kwargs["base_url"] = base_url.strip()
         self._client = openai.OpenAI(**kwargs)

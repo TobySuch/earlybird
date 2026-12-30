@@ -113,3 +113,9 @@ def test_empty_base_url_not_passed_to_client(tmp_path):
 
     _, kwargs = mock_cls.call_args
     assert "base_url" not in kwargs
+
+
+def test_empty_api_key_is_allowed_for_keyless_endpoints(monkeypatch):
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    provider = OpenAITTSProvider(api_key="", base_url="http://localhost:8880/v1")
+    assert provider._client.api_key == "no-key"
