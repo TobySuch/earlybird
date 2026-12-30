@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.14.1](https://github.com/TobySuch/earlybird/compare/v0.14.0...v0.14.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **tts:** split long scripts into several TTS requests ([#83](https://github.com/TobySuch/earlybird/issues/83)) ([df584e0](https://github.com/TobySuch/earlybird/commit/df584e0078d6435478cb74c0e033ca9613b41766))
+* **ui:** version static asset URLs by content ([#81](https://github.com/TobySuch/earlybird/issues/81)) ([8c3d506](https://github.com/TobySuch/earlybird/commit/8c3d506c475b3ae9cbe79950069e3bd742dcd976))
+
 ## [0.14.0](https://github.com/TobySuch/earlybird/compare/v0.13.0...v0.14.0) (2026-12-30)
 
 
