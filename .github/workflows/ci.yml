@@ -32,6 +32,22 @@ jobs:
       - run: uv sync --all-groups --locked
       - run: uv run pytest
 
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # Covers the frozen bun and uv installs and the asset build, none of
+      # which the lint and test jobs exercise.
+      - run: docker build -t earlybird:ci .
+      - name: Smoke test the image
+        run: |
+          docker run -d --name earlybird -p 8000:8000 --tmpfs /app/data earlybird:ci
+          curl --fail --silent --show-error --retry 30 --retry-delay 1 --retry-all-errors \
+            --output /dev/null http://localhost:8000/auth/login
+      - if: failure()
+        run: docker logs earlybird
+
   commitlint:
     runs-on: ubuntu-latest
     # Dependabot's auto-generated commit body contains long URLs that exceed
@@ -49,3 +65,32 @@ jobs:
       - uses: wagoid/commitlint-github-action@v6
         with:
           configFile: .commitlintrc.json
+
+  dependabot-auto-merge:
+    name: Dependabot auto-merge
+    needs: [lint, test, build]
+    if: |
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.actor == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Fetch Dependabot metadata
+        id: metadata
+        uses: dependabot/fetch-metadata@v3
+
+      # Majors are left for review, as are new Python minors in the Dockerfile.
+      - name: Enable auto-merge
+        if: |
+          (steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
+           steps.metadata.outputs.update-type == 'version-update:semver-minor') &&
+          !(steps.metadata.outputs.package-ecosystem == 'docker' &&
+            steps.metadata.outputs.dependency-names == 'python' &&
+            steps.metadata.outputs.update-type == 'version-update:semver-minor')
+        run: gh pr merge --auto --squash "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
