@@ -1,5 +1,5 @@
 # ── Stage 1: Build frontend assets ───────────────────────────────────────────
-FROM oven/bun:1-slim AS frontend
+FROM oven/bun:1.5-slim AS frontend
 WORKDIR /build
 
 COPY package.json bun.lock ./
@@ -10,11 +10,14 @@ COPY templates/ templates/
 
 RUN bun run build
 
+# A named stage (not COPY --from=<image>) so Dependabot can bump the version.
+FROM ghcr.io/astral-sh/uv:0.14.0 AS uv
+
 # ── Stage 2: Python runtime ───────────────────────────────────────────────────
-FROM python:3.14-slim
+FROM python:3.15-slim
 WORKDIR /app
 
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
+COPY --from=uv /uv /usr/local/bin/uv
 
 # Install Python dependencies from lock file (no dev group)
 COPY pyproject.toml uv.lock ./
