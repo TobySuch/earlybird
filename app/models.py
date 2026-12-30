@@ -50,6 +50,15 @@ class Episode(Base):
     run: Mapped["Run"] = relationship("Run", back_populates="episode")
 
 
+class ProcessedEmail(Base):
+    """An email already covered by a successful run (IMAP source)."""
+
+    __tablename__ = "processed_emails"
+
+    message_key: Mapped[str] = mapped_column(String(1000), primary_key=True)
+    processed_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
 class Config(Base):
     __tablename__ = "config"
 

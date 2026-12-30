@@ -12,7 +12,7 @@ from app.config import get_db_config
 from app.database import SessionLocal
 from app.models import Episode, NewsSource, Run
 from app.pipeline import ingest, process, publish
-from app.pipeline.sources.gmail import GmailSource
+from app.pipeline.sources.factory import build_source
 
 # APScheduler's from_crontab does not remap crontab day-of-week numbers (0=Sun)
 # to its internal convention (0=Mon). "1-5" in crontab means Mon-Fri, but
@@ -75,12 +75,7 @@ def execute_pipeline(run_id: int) -> None:
     run = None
     try:
         run = db.get(Run, run_id)
-        gmail_cfg = {
-            "label": get_db_config(db, "gmail.label"),
-            "processed_label": get_db_config(db, "gmail.processed_label"),
-            "lookback_days": int(get_db_config(db, "gmail.lookback_days")),
-        }
-        sources = [GmailSource(db=db, cfg=gmail_cfg)]
+        sources = [build_source(db)]
         with app_tracing.span("pipeline", attributes={"run_id": run_id}):
             ingest.run(db, run, sources)
             if not run.newsletters_found:

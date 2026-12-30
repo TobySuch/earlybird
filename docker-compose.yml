@@ -5,7 +5,7 @@ services:
     ports:
       - "8000:8000"
     volumes:
-      # SQLite database, Gmail OAuth token, and audio files — persisted outside the container
+      # SQLite database, Gmail OAuth token (deprecated), and audio files — persisted outside the container
       - ./data:/app/data
       # Mount the host timezone so the container uses the same local time as the host.
       # Without this the container defaults to UTC, which causes APScheduler's CronTrigger
