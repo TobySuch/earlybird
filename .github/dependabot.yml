@@ -1,6 +1,6 @@
 version: 2
 updates:
-  - package-ecosystem: "pip"
+  - package-ecosystem: "uv"
     directory: "/"
     schedule:
       interval: "daily"
@@ -9,8 +9,16 @@ updates:
     commit-message:
       prefix: "chore"
       include: "scope"
+    # Minor and patch updates share one PR; each major gets its own for review.
+    groups:
+      uv-minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
 
-  - package-ecosystem: "npm"
+  - package-ecosystem: "bun"
     directory: "/"
     schedule:
       interval: "daily"
@@ -19,6 +27,14 @@ updates:
     commit-message:
       prefix: "chore"
       include: "scope"
+    # Minor and patch updates share one PR; each major gets its own for review.
+    groups:
+      bun-minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
 
   - package-ecosystem: "github-actions"
     directory: "/"
@@ -29,6 +45,14 @@ updates:
     commit-message:
       prefix: "chore"
       include: "scope"
+    # Minor and patch updates share one PR; each major gets its own for review.
+    groups:
+      github-actions-minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
 
   - package-ecosystem: "docker"
     directory: "/"
@@ -39,3 +63,32 @@ updates:
     commit-message:
       prefix: "chore"
       include: "scope"
+    # Minor and patch updates share one PR; each major gets its own for review.
+    groups:
+      docker-minor-and-patch:
+        patterns:
+          - "*"
+        # A new Python minor is a runtime change, so it stays in its own PR.
+        exclude-patterns:
+          - "python"
+        update-types:
+          - "minor"
+          - "patch"
+
+  - package-ecosystem: "pre-commit"
+    directory: "/"
+    schedule:
+      interval: "daily"
+    labels:
+      - "dependencies"
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    # Minor and patch updates share one PR; each major gets its own for review.
+    groups:
+      pre-commit-minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"

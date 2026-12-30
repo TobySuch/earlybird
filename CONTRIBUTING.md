@@ -40,3 +40,9 @@ The pre-commit hook and CI will reject commits that don't conform.
 - Open a PR against `main`.
 - Include tests for any new or changed logic — see `tests/` which mirrors the `app/` layout.
 - Keep PRs focused; one logical change per PR.
+
+## Dependency updates
+
+Dependabot checks daily. Minor and patch updates are squash-merged automatically
+once the Lint, Test and Build jobs pass. Major updates, and new Python minor
+versions in the Dockerfile, wait for a manual review.
