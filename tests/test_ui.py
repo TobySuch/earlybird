@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 import pytest
 from fastapi.testclient import TestClient
+from google.auth.exceptions import RefreshError
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -143,6 +144,16 @@ def test_settings_page_shows_work_mode_options(client):
     assert 'name="llm_work_mode"' in response.text
     assert "Agent mode (reporters + editor)" in response.text
     assert 'name="llm_reporter_model"' in response.text
+
+
+def test_settings_page_loads_when_gmail_token_refresh_fails(client):
+    error = RefreshError("access_not_configured: Account Restricted", {})
+    with patch("app.gmail_auth.get_credentials", side_effect=error):
+        response = client.get("/settings")
+    assert response.status_code == 200
+    assert "Gmail connection failed" in response.text
+    assert "access_not_configured: Account Restricted" in response.text
+    assert 'href="/auth/gmail"' in response.text
 
 
 def test_settings_post_persists_agent_config(client, db_session):

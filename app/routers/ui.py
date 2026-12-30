@@ -120,13 +120,15 @@ async def episode_delete(episode_id: int, db: Session = Depends(get_db)):
 async def settings_page(request: Request, db: Session = Depends(get_db), saved: bool = False):
     from app.gmail_auth import get_credentials
 
+    gmail_error = None
     try:
         creds = get_credentials()
         gmail_connected = creds is not None and creds.valid
-    except Exception:
+    except Exception as exc:
         # A revoked or expired token must not stop the user switching to IMAP
         logger.warning("Could not load Gmail credentials", exc_info=True)
         gmail_connected = False
+        gmail_error = str(exc.args[0]) if exc.args else type(exc).__name__
 
     feed_token = get_db_config(db, "feed.token")
     base = str(request.base_url).rstrip("/")
@@ -137,6 +139,7 @@ async def settings_page(request: Request, db: Session = Depends(get_db), saved: 
         "settings.html",
         {
             "gmail_connected": gmail_connected,
+            "gmail_error": gmail_error,
             "saved": saved,
             "gmail_label": get_db_config(db, "gmail.label"),
             "gmail_processed_label": get_db_config(db, "gmail.processed_label"),
