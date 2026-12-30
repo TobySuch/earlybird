@@ -9,6 +9,7 @@ from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
 from sqlalchemy.orm import Session
 
+from app.assets import asset_url
 from app.auth import require_user
 from app.config import CONFIG_DEFAULTS, get_db_config, get_settings, set_db_config
 from app.database import get_db
@@ -20,6 +21,7 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(dependencies=[Depends(require_user)])
 templates = Jinja2Templates(directory="templates")
+templates.env.globals["asset_url"] = asset_url
 templates.env.filters["markdown"] = lambda text: Markup(
     md.markdown(text or "", extensions=["nl2br"])
 )

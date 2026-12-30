@@ -18,6 +18,7 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
 from app import auth as auth_utils
+from app.assets import asset_url
 from app.database import get_db
 from app.gmail_auth import exchange_code, get_auth_url
 from app.models import User
@@ -25,6 +26,7 @@ from app.models import User
 router = APIRouter(tags=["auth"])
 
 templates = Jinja2Templates(directory="templates")
+templates.env.globals["asset_url"] = asset_url
 
 
 # ---------------------------------------------------------------------------
