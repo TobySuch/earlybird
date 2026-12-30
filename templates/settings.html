@@ -23,6 +23,9 @@
         <div>
           {% if gmail_connected %}
           <p class="text-sm text-green-600 font-medium">&#10003; Connected</p>
+          {% elif gmail_error %}
+          <p class="text-sm text-red-600 font-medium">Gmail connection failed</p>
+          <p class="text-xs text-gray-500 mt-1">{{ gmail_error }}</p>
           {% else %}
           <p class="text-sm text-gray-500">Not connected — authorise Earlybird to read your Gmail inbox.</p>
           {% endif %}

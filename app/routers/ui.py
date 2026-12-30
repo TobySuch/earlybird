@@ -1,9 +1,12 @@
 """HTMX web UI routes."""
 
+import logging
+
 import markdown as md
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
+from google.auth.exceptions import GoogleAuthError
 from markupsafe import Markup
 from sqlalchemy.orm import Session
 
@@ -12,6 +15,8 @@ from app.config import CONFIG_DEFAULTS, get_db_config, set_db_config
 from app.database import get_db
 from app.models import Episode, Run
 from app.scheduler import get_scheduler_status
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(dependencies=[Depends(require_user)])
 templates = Jinja2Templates(directory="templates")
@@ -115,7 +120,14 @@ async def episode_delete(episode_id: int, db: Session = Depends(get_db)):
 async def settings(request: Request, db: Session = Depends(get_db), saved: bool = False):
     from app.gmail_auth import get_credentials
 
-    creds = get_credentials()
+    # A token Google refuses to refresh must not lock the user out of settings.
+    gmail_error = None
+    try:
+        creds = get_credentials()
+    except GoogleAuthError as exc:
+        logger.warning("Gmail token refresh failed: %s", exc)
+        creds = None
+        gmail_error = str(exc.args[0]) if exc.args else type(exc).__name__
     gmail_connected = creds is not None and creds.valid
 
     feed_token = get_db_config(db, "feed.token")
@@ -127,6 +139,7 @@ async def settings(request: Request, db: Session = Depends(get_db), saved: bool 
         "settings.html",
         {
             "gmail_connected": gmail_connected,
+            "gmail_error": gmail_error,
             "saved": saved,
             "gmail_label": get_db_config(db, "gmail.label"),
             "gmail_processed_label": get_db_config(db, "gmail.processed_label"),
